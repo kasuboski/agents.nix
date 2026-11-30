@@ -48,7 +48,7 @@ if ((${#ext_names[@]} == 0)); then
   for d in "$SCRIPT_DIR"/extensions/*/; do [[ -d "$d" ]] && ext_names+=("$(basename "$d")"); done
 fi
 if ((${#skill_names[@]} == 0)); then
-  for d in "$SCRIPT_DIR"/skills/*/; do [[ -d "$d" ]] && skill_names+=("$(basename "$d")"); done
+  for d in "$ROOT_DIR"/skills/*/; do [[ -d "$d" ]] && skill_names+=("$(basename "$d")"); done
 fi
 
 args=(--no-extensions --no-skills)
@@ -58,7 +58,7 @@ for name in "${ext_names[@]}"; do
   args+=(--extension "$target")
 done
 for name in "${skill_names[@]}"; do
-  target="$SCRIPT_DIR/skills/$name"
+  target="$ROOT_DIR/skills/$name"
   [[ -d "$target" ]] || { echo "Unknown skill: $name" >&2; exit 1; }
   args+=(--skill "$target")
 done

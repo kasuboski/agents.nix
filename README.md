@@ -1,6 +1,6 @@
 # agents.nix
 
-Personal AI coding agent wrappers. Takes agents from [llm-agents.nix](https://github.com/numtide/llm-agents.nix) and wraps them with secrets from [sops](https://github.com/getsops/sops) and optional sandboxing via [microsandbox](https://github.com/superradcompany/microsandbox). First-party Pi extensions and skills are maintained in [`pi-extensions/`](pi-extensions/).
+Personal AI coding agent wrappers. Takes agents from [llm-agents.nix](https://github.com/numtide/llm-agents.nix) and wraps them with secrets from [sops](https://github.com/getsops/sops) and optional sandboxing via [microsandbox](https://github.com/superradcompany/microsandbox). Pi extensions live in [`pi-extensions/`](pi-extensions/) and skills for all agents live in [`skills/`](skills/).
 
 ## How it works
 
@@ -147,6 +147,10 @@ nix shell nixpkgs#ssh-to-age -c ssh-to-age -private-key -i ~/.ssh/id_ed25519 -o 
 
 ## Extensions, Skills & Themes
 
+Run `nix run .#claude-code` or `nix run .#codex` to launch either agent with the same Nix-built bundle of 14 skills. T3 Code uses these launchers for its default Claude and Codex executables. Sign in to each agent as usual.
+
+Claude discovers the bundle through `--add-dir` for each launch. Codex discovers it through a symlink that the launcher creates and refreshes at `${CODEX_HOME:-$HOME/.codex}/skills/agents-nix-bundled`. Both still discover personal and project skills.
+
 Loaded from the first-party [`pi-extensions/`](pi-extensions/) source tree:
 
 **Extensions** (7): agent, aperture, background-terminals, morphllm, status-tracker, telemetry, tinyfish (with `@tiny-fish/sdk` + transitive deps)
@@ -154,11 +158,11 @@ Loaded from the first-party [`pi-extensions/`](pi-extensions/) source tree:
 
 `babysit-pr` and `leaving-pr-comments` are vendored from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/1085050f3baed1ac724caa4a8166145fb2ac88af/skills) at commit `1085050f3baed1ac724caa4a8166145fb2ac88af`, with upstream license copies in each skill directory. They are bundled automatically in `pi-ext` and T3's bundled Pi. Outside T3, the `babysit-pr` helper requires Python 3 and an authenticated `gh` on PATH.
 
-`statechart` is vendored unchanged from [cursor/plugins — pstack](https://github.com/cursor/plugins/tree/bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7/pstack/skills/statechart) at commit `bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7`, including its references, scripts, tests, and fixtures. The upstream MIT license is included in [`pi-extensions/skills/statechart/LICENSE`](pi-extensions/skills/statechart/LICENSE). It is bundled automatically in `pi-ext` and T3's bundled Pi. Its CLI requires Node 22.18–22.x or 23.6+, Bun 1.1.5+, or Deno 2+; model checking uses `mise` to install Java and TLC on first use (network required), or accepts existing tools through `JAVA` and `TLA2TOOLS`. Optional image rendering uses `pele@1.9.0` as described in its rendering reference.
+`statechart` is vendored unchanged from [cursor/plugins — pstack](https://github.com/cursor/plugins/tree/bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7/pstack/skills/statechart) at commit `bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7`, including its references, scripts, tests, and fixtures. The upstream MIT license is included in [`skills/statechart/LICENSE`](skills/statechart/LICENSE). It is bundled automatically in `pi-ext` and T3's bundled Pi. Its CLI requires Node 22.18–22.x or 23.6+, Bun 1.1.5+, or Deno 2+; model checking uses `mise` to install Java and TLC on first use (network required), or accepts existing tools through `JAVA` and `TLA2TOOLS`. Optional image rendering uses `pele@1.9.0` as described in its rendering reference.
 
-`technical-writing` is vendored unchanged from [cursor/plugins — pstack](https://github.com/cursor/plugins/tree/bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7/pstack/skills/technical-writing) at commit `bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7`. Its complete upstream directory contains only `SKILL.md`; the upstream MIT license is included in [`pi-extensions/skills/technical-writing/LICENSE`](pi-extensions/skills/technical-writing/LICENSE). It is bundled automatically in `pi-ext` and T3's bundled Pi. Its companion `unslop` skill is also bundled.
+`technical-writing` is vendored unchanged from [cursor/plugins — pstack](https://github.com/cursor/plugins/tree/bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7/pstack/skills/technical-writing) at commit `bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7`. Its complete upstream directory contains only `SKILL.md`; the upstream MIT license is included in [`skills/technical-writing/LICENSE`](skills/technical-writing/LICENSE). It is bundled automatically in `pi-ext` and T3's bundled Pi. Its companion `unslop` skill is also bundled.
 
-`unslop` is vendored unchanged from [cursor/plugins — pstack](https://github.com/cursor/plugins/tree/bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7/pstack/skills/unslop) at commit `bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7`. Its complete upstream directory contains only `SKILL.md`; the upstream MIT license is included in [`pi-extensions/skills/unslop/LICENSE`](pi-extensions/skills/unslop/LICENSE). It is bundled automatically in `pi-ext` and T3's bundled Pi.
+`unslop` is vendored unchanged from [cursor/plugins — pstack](https://github.com/cursor/plugins/tree/bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7/pstack/skills/unslop) at commit `bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7`. Its complete upstream directory contains only `SKILL.md`; the upstream MIT license is included in [`skills/unslop/LICENSE`](skills/unslop/LICENSE). It is bundled automatically in `pi-ext` and T3's bundled Pi.
 
 The source snapshot originated at `kasuboski/pi-extensions` revision `92e0c102e4a6bb60d822ab481aad9bb5fc031a9d`; future edits are maintained here.
 
@@ -295,7 +299,7 @@ Update only the intended inputs:
 nix flake update llm-agents
 ```
 
-Pi extension and skill sources are maintained in `pi-extensions/`, so source changes no longer require a flake input update. Changes to extension or root npm lockfiles may make fixed-output hashes in `packages/build-pi-extensions.nix` stale. `nix flake check --no-build` will not catch this because it only evaluates the derivations; always perform a real build:
+Pi extension and skill sources are maintained in `pi-extensions/` and `skills/`, so source changes no longer require a flake input update. Changes to extension or root npm lockfiles may make fixed-output hashes in `packages/build-pi-extensions.nix` stale. `nix flake check --no-build` will not catch this because it only evaluates the derivations; always perform a real build:
 
 ```bash
 nix build .#pi-ext --no-link --keep-going
