@@ -1,6 +1,6 @@
 # pi-extensions
 
-First-party Pi extensions and skills maintained in this repository. Snapshot imported from `kasuboski/pi-extensions` revision `92e0c102e4a6bb60d822ab481aad9bb5fc031a9d`; subsequent changes belong in this tree.
+First-party Pi extensions maintained in this repository. Skills live in [`../skills/`](../skills/). Snapshot imported from `kasuboski/pi-extensions` revision `92e0c102e4a6bb60d822ab481aad9bb5fc031a9d`; subsequent changes belong in this tree.
 
 ## Development
 
@@ -22,8 +22,8 @@ done
 ./dev.sh -- --help          # pass Pi arguments through
 ```
 
-Run tests and typechecks from this directory with `mise exec node@24.20.0 -- mise run precommit` (or invoke individual `mise run test-*` and `mise run typecheck-*` tasks). The extension and skill defaults are independent: omitting `--ext` loads all extensions, and omitting `--skill` loads all skills. Nix builds bundle extensions and skills from this directory.
+Run tests and typechecks from this directory with `mise exec node@24.20.0 -- mise run precommit` (or invoke individual `mise run test-*` and `mise run typecheck-*` tasks). The extension and skill defaults are independent: omitting `--ext` loads all extensions, and omitting `--skill` loads all skills. Nix builds bundle extensions from this directory and skills from `../skills/`.
 
 ## Structure
 
-Seven extensions and thirteen skills are built and bundled through `packages/build-pi-extensions.nix`. Edit sources here; dependency lockfile changes require updating the corresponding Nix npm dependency hash and validating with a real `nix build .#pi-ext --no-link --keep-going`.
+Nix builds the extensions through `packages/build-pi-extensions.nix`. Edit extension sources here; dependency lockfile changes require updating the corresponding Nix npm dependency hash and validating with a real `nix build .#pi-ext --no-link --keep-going`.

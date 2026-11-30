@@ -2,8 +2,7 @@
 # All extensions use buildNpmPackage to resolve their dependency tree.
 # The upstream lockfile is patched at eval time (before fetchNpmDeps) to add
 # missing integrity hashes for peer dependency entries.
-# Skills don't need building — just copied as-is. Root package dependencies
-# provide additional resources such as themes.
+# Root package dependencies provide additional resources such as themes.
 #
 # Arguments:
 #   pkgs     - nixpkgs set
@@ -17,7 +16,6 @@ let
   lib = pkgs.lib;
 
   extensionNames = builtins.attrNames (builtins.readDir "${src}/extensions");
-  skillNames = builtins.attrNames (builtins.readDir "${src}/skills");
 
   # Root package dependencies (currently the Catppuccin theme).
   packageResources = pkgs.buildNpmPackage {
@@ -148,13 +146,6 @@ let
 
   extensions = lib.genAttrs extensionNames buildExtension;
 
-  skills = lib.genAttrs skillNames (
-    skillName:
-    pkgs.runCommand "pi-skill-${skillName}" { } ''
-      cp -r "${src}/skills/${skillName}" $out
-    ''
-  );
-
   # --theme directories are scanned for every JSON file, including package.json.
   # Pass the actual palettes, not the npm package root, to avoid invalid themes.
   themes = lib.genAttrs [
@@ -169,7 +160,6 @@ in
   # Exposed for scripts/update-npm-deps-hashes.py; not a public flake package.
   inherit
     extensions
-    skills
     themes
     packageResources
     ;
