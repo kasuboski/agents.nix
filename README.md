@@ -18,6 +18,12 @@ Each package is a thin wrapper script that:
 
 Secrets are organized into profiles — separate encrypted files for different contexts (personal, work). Each profile produces its own set of packages.
 
+### Jev classification
+
+The agent wrappers put `jev` on `PATH`. The bundled `classify` skill shows how to categorize CI failures and ask yes/no or multiple-choice questions about logs and other text. Jev sends the selected input to the TypeSafe API.
+
+Personal Pi and T3 Code load `TYPESAFE_API_KEY` at runtime from `secrets/personal.enc.json`. Boxed Pi and new Pi sessions forward it through the VM proxy for `api.typesafe.ai`. T3 providers inherit the key. Direct `claude-code`, `codex`, and `jev` invocations use the calling environment. To rotate the key, run `sops secrets/personal.enc.json` in the dev shell. Run `nix run .#jev -- --help` for the CLI reference.
+
 ### Variants
 
 Native packages come in two variants. The bundled variant disables automatic extension and theme discovery, then loads only its explicit Nix store paths for those resources. Skills remain discoverable from project and user locations as well as explicit Nix bundles:
@@ -147,14 +153,14 @@ nix shell nixpkgs#ssh-to-age -c ssh-to-age -private-key -i ~/.ssh/id_ed25519 -o 
 
 ## Extensions, Skills & Themes
 
-Run `nix run .#claude-code` or `nix run .#codex` to launch either agent with the same Nix-built bundle of 14 skills. T3 Code uses these launchers for its default Claude and Codex executables. Sign in to each agent as usual.
+Run `nix run .#claude-code` or `nix run .#codex` to launch either agent with the same Nix-built bundle of 15 skills. T3 Code uses these launchers for its default Claude and Codex executables. Sign in to each agent as usual.
 
 Claude discovers the bundle through `--add-dir` for each launch. Codex discovers it through a symlink that the launcher creates and refreshes at `${CODEX_HOME:-$HOME/.codex}/skills/agents-nix-bundled`. Both still discover personal and project skills.
 
 Loaded from the first-party [`pi-extensions/`](pi-extensions/) source tree:
 
 **Extensions** (7): agent, aperture, background-terminals, morphllm, status-tracker, telemetry, tinyfish (with `@tiny-fish/sdk` + transitive deps)
-**Skills** (18): agent-browser, babysit-pr, deepwiki, design-control-loop, develop-testing-strategy, diagram-design, github-actions, gleam, grugbrain, herdr, leaving-pr-comments, mattpocock, pi-usage, share-output, statechart, technical-writing, unslop, using-agents
+**Skills** (19): agent-browser, babysit-pr, classify, deepwiki, design-control-loop, develop-testing-strategy, diagram-design, github-actions, gleam, grugbrain, herdr, leaving-pr-comments, mattpocock, pi-usage, share-output, statechart, technical-writing, unslop, using-agents
 
 `babysit-pr` and `leaving-pr-comments` are vendored from [t3dotgg/tstack](https://github.com/t3dotgg/tstack/tree/1085050f3baed1ac724caa4a8166145fb2ac88af/skills) at commit `1085050f3baed1ac724caa4a8166145fb2ac88af`, with upstream license copies in each skill directory. They are bundled automatically in `pi-ext` and T3's bundled Pi. Outside T3, the `babysit-pr` helper requires Python 3 and an authenticated `gh` on PATH.
 

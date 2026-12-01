@@ -32,6 +32,7 @@ let
     ];
     TINYFISH_API_KEY = [ "agent.tinyfish.ai" ];
     ZAI_API_KEY = [ "api.z.ai" ];
+    TYPESAFE_API_KEY = [ "api.typesafe.ai" ];
   };
 
   # Generate shell code for building --secret flags from decrypted secrets.
