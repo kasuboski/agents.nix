@@ -41,6 +41,7 @@ let
     system:
     let
       pkgs = nixpkgs.legacyPackages.${system};
+      jev = import ./jev.nix { inherit pkgs system; };
       # Use Pi's Node runtime. The standalone Bun binary forces Jiti to
       # resolve all extension imports itself and currently fails on some
       # transitive packages (for example @vscode/ripgrep in MorphSDK).
@@ -51,11 +52,14 @@ let
       skills = buildSkills pkgs;
 
       # Extra tooling packages from llm-agents (available in all pi variants)
-      llm-extra-pkgs = with llm-agents.packages.${system}; [
-        agent-browser
-        zat
-        semble
-      ];
+      llm-extra-pkgs =
+        with llm-agents.packages.${system};
+        [
+          agent-browser
+          zat
+          semble
+        ]
+        ++ [ jev ];
 
       # Generate packages for each profile
       #   pi / pi-<profile>     — secrets only, no extensions
@@ -111,6 +115,7 @@ let
           [
             "agent-browser"
             "babysit-pr"
+            "classify"
             "deepwiki"
             "develop-testing-strategy"
             "diagram-design"
@@ -193,6 +198,7 @@ let
             inherit pkgs profile;
             t3code = upstream-t3;
             sops-file = secretsFile;
+            extraPackages = [ jev ];
           };
         }
       ) profiles;
@@ -205,6 +211,14 @@ let
             linuxSys = linuxSystem system;
             pkgs-linux = nixpkgs.legacyPackages.${linuxSys};
             upstream-pi-linux = llm-agents.packages.${linuxSys}.pi.override { useBun = false; };
+            # The pinned microsandbox builds against system zstd and SQLite.
+            msb = microsandbox-flake.packages.${system}.msb.overrideAttrs (old: {
+              nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.pkg-config ];
+              buildInputs = (old.buildInputs or [ ]) ++ [
+                pkgs.sqlite
+                pkgs.zstd
+              ];
+            });
 
             # Build extensions for the target Linux arch
             ext-linux = mkExtensions linuxSys;
@@ -218,6 +232,12 @@ let
                 fd
                 ripgrep
               ])
+              ++ [
+                (import ./jev.nix {
+                  pkgs = pkgs-linux;
+                  system = linuxSys;
+                })
+              ]
               ++ (with llm-agents.packages.${linuxSys}; [
                 agent-browser
                 zat
@@ -253,11 +273,15 @@ let
               {
                 name = if isDefault then "pi-boxed" else "pi-${profileName}-boxed";
                 value = mkPiBoxed {
-                  inherit pkgs closure entrypoint;
+                  inherit
+                    pkgs
+                    closure
+                    entrypoint
+                    msb
+                    ;
                   sops-file = secretsFile;
                   llm-agents-pi = upstream-pi;
                   llm-agents-pi-linux = upstream-pi-linux;
-                  msb = microsandbox-flake.packages.${system}.msb;
                   profile = profileArg;
                   extensions = ext-linux.extensions;
                   skills = linuxSkills;
@@ -276,9 +300,13 @@ let
               {
                 name = if isDefault then "pi-session" else "pi-${profileName}-session";
                 value = mkPiSession {
-                  inherit pkgs closure entrypoint;
+                  inherit
+                    pkgs
+                    closure
+                    entrypoint
+                    msb
+                    ;
                   sops-file = secretsFile;
-                  msb = microsandbox-flake.packages.${system}.msb;
                   profile = profileArg;
                 };
               }
@@ -296,6 +324,7 @@ let
     // {
       claude-code = claude;
       inherit codex;
+      inherit jev;
     };
 in
 buildPackages

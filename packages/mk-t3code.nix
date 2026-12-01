@@ -4,6 +4,7 @@
   t3code,
   sops-file,
   profile ? null,
+  extraPackages ? [ ],
 }:
 let
   name = if profile == null then "t3code" else "t3code-${profile}";
@@ -30,12 +31,14 @@ let
 in
 pkgs.writeShellApplication {
   inherit name;
-  runtimeInputs = with pkgs; [
-    sops
-    jq
-    git
-    bash
-  ];
+  runtimeInputs =
+    (with pkgs; [
+      sops
+      jq
+      git
+      bash
+    ])
+    ++ extraPackages;
   text = ''
     if ! SECRETS=$(sops -d --input-type json --output-type json "${sops-file}"); then
       echo "ERROR: Failed to decrypt ${sops-file}" >&2

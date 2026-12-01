@@ -45,7 +45,7 @@ def commands(extra=()):
         raise SystemExit(f"RPC get_commands failed: {out}\\n{err}")
     return {x["name"] for x in response["data"]["commands"] if x.get("source") == "skill"}
 skills = commands()
-required = {"skill:project-check", "skill:agents-project-check", "skill:user-check", "skill:agent-browser"}
+required = {"skill:project-check", "skill:agents-project-check", "skill:user-check", "skill:agent-browser", "skill:classify"}
 missing = required - skills
 if missing:
     raise SystemExit(f"missing expected skills {sorted(missing)}; discovered: {sorted(skills)}")
