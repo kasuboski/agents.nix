@@ -14,7 +14,7 @@ Foreground these four (plus the set point they serve). Keep the rest of the voca
 
 - **Controller** — how the loop turns the measurement into the next change, sized to stay low-risk and reviewable. It decides *what to do now versus defer*: which target, how many, in what order. It ranges from fully deterministic (a script that sorts findings and picks one) to fully agentic (an agent choosing from natural-language criteria), with data-driven variants in between (e.g. prioritize by where production errors cluster). This is the part you **tune over time** from loop output — start simple.
 
-- **Actuator** — what applies the change: a pi coding agent plus a repo-local skill, running locally or in CI and opening a PR.
+- **Actuator** — what applies the change: the selected coding agent plus a repo-local skill, running locally or in CI.
 
 - **Disturbance** — anything that changes the system from outside the loop: teammates' commits, dependency updates, generated code, flaky tests, large refactors. The loop has to make progress *despite* these.
 
@@ -68,7 +68,7 @@ Whatever the components turn out to be, make each one runnable by hand and stand
 2. What in this repo (or its tooling) can measure the gap repeatably? What are the trade-offs of each option?
 3. What counts as an error worth acting on this run, and how big is one reviewable increment?
 4. How should the controller prioritize and select targets — and how will we tune that over time?
-5. How will pi run the actuator (provider, model, credentials, and print-mode command), and what golden patterns should it follow?
+5. Which CLI should run the actuator (Pi by default, Codex, or Claude Code)? What model, credentials, permissions, and golden patterns does it need?
 6. What validation proves the actuator improved the system?
 7. What disturbances should the loop ignore, tolerate, or dampen — and do we want a regression gate?
 8. What memory should carry forward between runs?

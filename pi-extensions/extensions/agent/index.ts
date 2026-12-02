@@ -297,7 +297,7 @@ async function spawnAndCapture(
 // ─── inherited resource flags ────────────────────────────────────────────────
 //
 // pi is frequently launched with explicit resource paths and auto-discovery
-// disabled — e.g. the nix `pi-ext` wrapper or this repo's `dev.sh`:
+// disabled — e.g. the Nix `pi-ext` wrapper:
 //   pi --no-extensions --no-skills --no-themes -e <path> --skill <path> ...
 // The agent extension spawns a fresh `pi` child that otherwise re-runs
 // auto-discovery and would miss those explicitly-loaded resources. Under the

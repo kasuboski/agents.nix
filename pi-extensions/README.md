@@ -4,7 +4,24 @@ First-party Pi extensions maintained in this repository. Skills live in [`../ski
 
 ## Development
 
-Use the repository's pinned tools and flake-pinned Pi package. The root npm project provides Pi's runtime dependencies and Catppuccin themes; each extension with a `package-lock.json` has its own dependencies and must be installed separately. Run installs from this directory so the pinned Node version is used:
+From the repository root, use the same Nix package that ships the extensions, skills, and themes:
+
+```bash
+nix run .#pi-ext
+nix run .#pi-ext -- --help
+```
+
+Nix picks up edits to tracked files. For a new file, run `git add -N <path>` so the Git flake sees it. Edit skills in `skills/`; Nix adapts the vendored Matt Pocock collection for Pi at build time.
+
+### Working on one extension
+
+To load an extension directly from the checkout without rebuilding the bundle, use plain Pi. From the repository root:
+
+```bash
+nix run .#pi -- --no-extensions -e ./pi-extensions/extensions/telemetry
+```
+
+For direct loading, tests, and typechecks, install local dependencies from this directory using the pinned Node version:
 
 ```bash
 mise install
@@ -14,15 +31,9 @@ for dir in extensions/*; do
     (cd "$dir" && mise exec node@24.20.0 -- npm ci --ignore-scripts)
   fi
 done
-./dev.sh                    # loads all local extensions and skills
-./dev.sh --ext telemetry    # selected extension + all skills
-./dev.sh --skill herdr       # all extensions + selected skill
-./dev.sh --ext telemetry --skill herdr
-./dev.sh telemetry          # bare name selects an extension
-./dev.sh -- --help          # pass Pi arguments through
 ```
 
-Run tests and typechecks from this directory with `mise exec node@24.20.0 -- mise run precommit` (or invoke individual `mise run test-*` and `mise run typecheck-*` tasks). The extension and skill defaults are independent: omitting `--ext` loads all extensions, and omitting `--skill` loads all skills. Nix builds bundle extensions from this directory and skills from `../skills/`.
+Run tests and typechecks from this directory with `mise exec node@24.20.0 -- mise run precommit` (or invoke individual `mise run test-*` and `mise run typecheck-*` tasks).
 
 ## Structure
 

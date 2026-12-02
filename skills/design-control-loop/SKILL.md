@@ -1,6 +1,6 @@
 ---
 name: design-control-loop
-description: interview the user to design an agentic control loop (sensor, controller, actuator under disturbances) tailored to their codebase, then build it as locally-runnable components plus a scheduled pi coding-agent workflow
+description: Design a scheduled coding-agent control loop with the user, then build a locally runnable sensor, controller, and actuator. Use Pi by default or let the user choose Codex or Claude Code.
 ---
 
 # Design Control Loop
@@ -16,7 +16,7 @@ Borrow from control theory. The codebase is a dynamic system being changed conti
 - **Set point** — the desired end state for some property of the codebase.
 - **Sensor** — measures the current state, producing the gap to the set point.
 - **Controller** — decides the next small, low-risk change from that measurement.
-- **Actuator** — a pi coding agent using a repo-local skill that applies the change and opens a PR.
+- **Actuator** — the selected coding agent applies the change using a repo-local skill; the workflow validates, commits, and opens a PR.
 - The result feeds back into the next run. A human stays *on* the loop to steer it.
 
 Read `references/control-loop-taxonomy.md` and walk the user through these concepts before designing anything. For one fully worked example, see `references/example-control-loop.md` — treat it as an illustration, not a blueprint.
@@ -33,7 +33,7 @@ Read `references/control-loop-taxonomy.md` and walk the user through these conce
 Create or update these in the target repo, tailored to the agreed design:
 
 - The **sensor** and **controller** as version-controlled commands/scripts the user can run locally.
-- A project-local actuator skill at the repo's established skill location (`.pi/skills/<skill-name>/SKILL.md`, `.agents/skills/<skill-name>/SKILL.md`, or another documented `skills/` convention).
+- A project-local actuator skill and a runner script shared by local and CI runs.
 - The recurring **workflow** that runs the loop and opens a PR (GitHub Actions by default; whatever CI the repo uses).
 - A **memory/feedback file** that carries standing feedback between runs.
 - Optionally, a **dampener** (regression gate) that keeps the problem from getting worse while the loop improves it.
@@ -49,7 +49,7 @@ Read before asking setup questions:
 - Existing CI: `.github/workflows/*.yml`, `.github/actions/**`, or the repo's non-GitHub CI config — runner, checkout, dependency install, cache, and PR conventions.
 - Package manager files (`package.json`, `bun.lock`, `pnpm-lock.yaml`, `yarn.lock`, `package-lock.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, …).
 - Existing validation scripts: typecheck, lint, test, quality, format, and package-scoped commands.
-- Existing project skills (`.pi/skills`, `.agents/skills`, `skills/`) and any existing agent loops (workflows, `agent-memory`, where glue scripts live) to mirror conventions instead of inventing new ones.
+- Existing project skills (`.pi/skills`, `.agents/skills`, `.claude/skills`, `skills/`) and agent loops (workflows, `agent-memory`, and scripts) to mirror repo conventions.
 - The static-analysis, linting, codegen, and test tooling already in the repo — these are the most likely raw material for a sensor.
 - Discover packages, services, and repo purpose at a high level.
 
@@ -65,16 +65,16 @@ This is an interview. Work through each component below. Start by asking the use
 
 2. **Sensor.** How will the loop measure the gap to the set point? Inspect the codebase and the user's existing tooling and propose the options that fit *their* stack — a static-analysis or lint tool, a structural/AST search, a test suite, a type checker, a telemetry or error query, a custom script, or even an agent-based check. Discuss the trade-offs that matter to them (stability, cost, repeatability, and whether the measurement can be silently disabled) instead of mandating any property. Aim for a measurement the controller can act on repeatably.
 
-3. **Controller.** How will the loop choose the next increment from the measurement, sized to stay low-risk and reviewable? Design this *with* the user: how to prioritize targets, how big one increment is, and what "one reviewable unit of work" means here. A controller can be anything from fully deterministic (a script that selects the next target) to fully agentic (a pi agent that decides from natural-language criteria), and it may be **fused** with the sensor or the actuator. The controller is the part you will **tune over time** from loop output — start simple and expect to revise it.
+3. **Controller.** How will the loop choose the next increment from the measurement, sized to stay low-risk and reviewable? Design this *with* the user: how to prioritize targets, how big one increment is, and what "one reviewable unit of work" means here. A controller can be anything from fully deterministic (a script that selects the next target) to fully agentic (a coding agent that decides from natural-language criteria), and it may be **fused** with the sensor or the actuator. The controller is the part you will **tune over time** from loop output — start simple and expect to revise it.
 
-4. **Actuator.** A pi coding agent plus a repo-local skill applies the change.
-   - **Pi setup.** For interactive work in this repository, prefer the `agent` tool when it is available; it already spawns an isolated pi child and returns structured output. For scripts or CI without a parent pi session, use pi's configured provider/model and credentials, or explicit `--provider`, `--model`, and `--api-key` options with `-p`. See `references/agent-runner-templates.md` for both shapes.
+4. **Actuator.** Ask which CLI should apply the change: **Pi (default)**, **Codex**, or **Claude Code**. The agent conducting this interview does not determine the actuator. Keep the user's choice for both scheduled/manual runs and `/iterate`.
+   - **Runner setup.** Confirm the selected CLI version, model/provider, CI credential source, and permissions for edits and validation. Follow `references/agent-runner-templates.md` to wire that CLI into the shared runner.
    - **Golden patterns first.** Before automating, establish what a good change looks like: ask the user whether existing patterns in the codebase should be followed, and inspect the code to find them. Capture these in the actuator skill (Phase C).
-   - **Validation.** Decide which commands must pass before the agent commits (propose these from Phase A and confirm).
+   - **Validation.** Agree on the commands and scope checks that must pass before the workflow commits (propose them from Phase A).
 
 5. **Disturbances + dampener (offer).** Name what changes the system outside the loop (teammates shipping concurrently, dependency bumps, generated code). Then **offer** a dampener: a check that keeps the measured problem from getting worse while the scheduled loop chips away at it — for example a PR check that compares the sensor's output against a baseline and surfaces (or eventually blocks) newly introduced deviations. This is optional; some loops do not need one.
 
-Completion criterion: a short written design naming the set point, sensor, controller, actuator (pi command + skill + validation), and disturbances/dampener — with each component something the user can run locally.
+Completion criterion: a short written design naming the set point, sensor, controller, actuator (selected CLI + runner + skill + validation), and disturbances/dampener — with each component something the user can run locally.
 
 ### Phase C — Build the actuator skill
 
@@ -86,11 +86,10 @@ Write a repo-local skill that captures the actuator's judgement for this task. I
 - Encode the golden patterns from Phase B4 so the agent follows established conventions.
 - Keep one source of truth for each rule; do not repeat the same guidance in the skill, the prompt, and the memory file.
 - Include a response template (e.g. `references/response-template.md`) defining how the agent formats its final output, which becomes the PR body. Instruct the skill to read and follow it.
-- Use `references/skill-template.md` as the skeleton and `references/example-skill.md` as a concrete example. See https://agentskills.io/specification for the skill spec and ensure the result is discoverable by pi.
+- Use `references/skill-template.md` as the skeleton and `references/example-skill.md` as a concrete example. Follow https://agentskills.io/specification and keep the frontmatter name lowercase and hyphenated.
+- Use the repo's established skill location, or the selected agent's default: `.pi/skills/` for Pi, `.agents/skills/` for Codex, `.claude/skills/` for Claude Code. Point `ACTUATOR_SKILL` at the exact `SKILL.md` path so the runner asks the agent to read it explicitly.
 
-**IMPORTANT:** put the skill in the target repo's established project skill location. For pi, `.pi/skills/<skill-name>/SKILL.md` or `.agents/skills/<skill-name>/SKILL.md` are standard; a repository package may instead use its declared `skills/` directory. Keep the frontmatter name lowercase and hyphenated.
-
-Completion criterion: the skill explains the job clearly enough that a pi agent can do it unattended, including how to format its final response.
+Completion criterion: the selected agent can follow the skill unattended, leave edits for the caller to commit, and format its final response.
 
 ### Phase D — Make each component runnable locally
 
@@ -100,7 +99,7 @@ Before any CI exists, land the sensor and controller as version-controlled comma
 
 - Run the **sensor** standalone and confirm it produces a stable, usable measurement.
 - Run the **controller** on real sensor output and confirm it selects a sensible next increment.
-- Run the **actuator** locally through the `agent` tool when working inside pi, or through pi's print mode when testing the external/CI path. Confirm it makes the change and passes validation.
+- Run the **actuator** locally in a disposable branch or worktree using `references/run-actuator.sh` with the selected CLI. Confirm it reads the skill, makes only the expected edits, and writes the final Markdown response. Run the same scope and validation checks planned for CI.
 
 Only proceed to CI once each piece runs locally on its own. This keeps the loop debuggable and makes the workflow a thin orchestrator of things the user can already run.
 
@@ -112,11 +111,11 @@ Completion criterion: the user can run sensor, controller, and actuator locally 
 
 Assemble the components into a recurring job. GitHub Actions is the default because it already has the code, the secrets, version control, and PR conventions — but use whatever CI the repo uses.
 
-- Run the loop as **discrete steps: sensor → controller → actuator**, then commit and open a PR using the agent's final message as the body. (When components are fused — e.g. the sensor already prioritizes, or one pi agent both selects and changes — collapse them into a single step; do not invent separation the design does not have.)
+- Run **sensor → controller → actuator**, then validate and commit the edits and open a PR using the agent's final message as the body. When components are fused, keep them in one step. Leave commit, push, and PR creation to the workflow; don't give the actuator a GitHub write token.
 - Reusable logic can live in a custom composite action.
 - Decide the **cadence** (daily, weekdays, weekly, monthly, manual-only, or custom cron) based on task risk and review burden.
 - Interpolate the memory file (Phase F) into the actuator's context.
-- Use `references/workflow-template.yml` as the base and `references/prompt-template.md` for the embedded prompt. Use the pi print-mode run and response-capture steps from `references/agent-runner-templates.md`.
+- Use `references/workflow-template.yml` as the base and `references/prompt-template.md` for the prompt. Configure the same runner, CLI version, model, and permission policy used in the local test. Give the run step only the required model credentials.
 
 Completion criterion: the workflow can run from `workflow_dispatch` without relying on files that do not exist.
 
@@ -127,7 +126,7 @@ Completion criterion: the workflow can run from `workflow_dispatch` without rely
 A scheduled loop drifts without steering. Give the human two channels, both of which should change future behavior, not just the current PR:
 
 - **Memory/feedback file.** A version-controlled markdown file (e.g. `.github/agent-memory/<task-slug>.md`) loaded deterministically into the actuator's context **after the controller** on every run. Use `references/memory-template.md`. Good entries: permanent scope exclusions, known false-positive areas, and reviewer feedback that should change future selections — not one-off instructions or single-run logs.
-- **`/iterate` on the PR.** Label each loop's PRs and embed a hidden marker so each workflow only handles comments on PRs it created. When a maintainer comments `/iterate`, the matching workflow loads the PR context (diff, comments) and the feedback, and the pi agent updates its memory and the PR. Install `references/agent-iteration.ts` (modes: `footer` and `prompt`) where the repo keeps CI scripts.
+- **`/iterate` on the PR.** Label each loop's PRs and embed a hidden marker so each workflow only handles comments on PRs it created. When a maintainer comments `/iterate`, the matching workflow loads the PR context (diff, comments) and the feedback, and the selected actuator edits the branch and memory before the workflow publishes the update. Install `references/agent-iteration.ts` (modes: `footer` and `prompt`) where the repo keeps CI scripts.
 
 Frame this for the user as **how you tune the controller and skill over time** — the loop gets better because a human keeps correcting it.
 
@@ -162,7 +161,8 @@ Each phase above names the references relevant to it — read each one when you 
 
 - `references/control-loop-taxonomy.md` — the control-loop components and the design questions to ask; read this first and use it to teach the user.
 - `references/example-control-loop.md` — one fully worked loop, annotated component-by-component. An illustration, not a template.
-- `references/agent-runner-templates.md` — local + CI pi print-mode commands and response capture.
+- `references/agent-runner-templates.md` — local and CI setup for Pi, Codex, and Claude Code.
+- `references/run-actuator.sh` — shared non-interactive runner with a final Markdown response file.
 - `references/workflow-template.yml` — recurring loop workflow skeleton with discrete sensor/controller/actuator steps.
 - `references/prompt-template.md` — embedded prompt structure for the actuator step.
 - `references/memory-template.md` — memory/feedback file skeleton.

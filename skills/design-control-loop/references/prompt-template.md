@@ -1,6 +1,6 @@
 # Context
 
-You are <task summary> in this repository. Begin by using the `<skill-name>` skill.
+You are <task summary> in this repository. Follow the repo-local skill identified by the runner.
 
 # Scope
 
@@ -15,7 +15,7 @@ You may inspect `<secondary path>` only when it is necessary to understand or va
 3. <Use the real source of truth, not support-only examples.>
 4. <Avoid adjacent cleanup that belongs to another workflow.>
 5. Validate with the commands below.
-6. Commit and push your changes.
+6. Leave edits uncommitted for the workflow to validate and publish.
 
 ## Validation Commands
 
@@ -36,7 +36,7 @@ You may inspect `<secondary path>` only when it is necessary to understand or va
 When you are finished:
 
 1. Make sure the validation commands pass.
-2. Commit and push your changes.
+2. Leave edits uncommitted for the workflow to validate and publish.
 3. Answer with the output format below.
 
 ## Output Format
