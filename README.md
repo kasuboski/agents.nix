@@ -153,7 +153,9 @@ nix shell nixpkgs#ssh-to-age -c ssh-to-age -private-key -i ~/.ssh/id_ed25519 -o 
 
 ## Extensions, Skills & Themes
 
-Run `nix run .#claude-code` or `nix run .#codex` to launch either agent with the same Nix-built bundle of 15 skills. T3 Code uses these launchers for its default Claude and Codex executables. Sign in to each agent as usual.
+Run `nix run .#claude-code` or `nix run .#codex` to launch either agent with the portable skills from [`skills/`](skills/), including the vendored Matt Pocock collection (`pr`, `tdd`, `code-review`, and others). The vendored Matt Pocock files retain upstream Claude-style references and Codex metadata. Claude gets the original files; the build adapts invocation references for Codex and Pi. See the [skill sync guide](skills/mattpocock/README.md). `claude-handoff` is bundled only with Claude Code because it launches a Claude background session. `design-control-loop` can use Pi (default), Codex, or Claude Code as its actuator. `pi-usage` and `using-agents` remain Pi-only.
+
+T3 Code uses these launchers for its default Claude and Codex executables. Sign in to each agent as usual.
 
 Claude discovers the bundle through `--add-dir` for each launch. Codex discovers it through a symlink that the launcher creates and refreshes at `${CODEX_HOME:-$HOME/.codex}/skills/agents-nix-bundled`. Both still discover personal and project skills.
 

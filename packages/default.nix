@@ -49,7 +49,7 @@ let
 
       # Build extensions for this platform
       ext = mkExtensions system;
-      skills = buildSkills pkgs;
+      skills = buildSkills pkgs { agent = "pi"; };
 
       # Extra tooling packages from llm-agents (available in all pi variants)
       llm-extra-pkgs =
@@ -106,35 +106,20 @@ let
         extraPackages = llm-extra-pkgs;
       };
       upstreamClaude = llm-agents.packages.${system}.claude-code;
-      bundledSkills = pkgs.linkFarm "agents-nix-skills" (
-        map
-          (name: {
-            name = ".claude/skills/${name}";
-            path = skills.${name};
-          })
-          [
-            "agent-browser"
-            "babysit-pr"
-            "classify"
-            "deepwiki"
-            "develop-testing-strategy"
-            "diagram-design"
-            "github-actions"
-            "gleam"
-            "grugbrain"
-            "herdr"
-            "leaving-pr-comments"
-            "share-output"
-            "statechart"
-            "technical-writing"
-            "unslop"
-          ]
-      );
+      bundledSkills =
+        agent:
+        import ./build-shared-skills.nix {
+          inherit pkgs;
+          skills = buildSkills pkgs { inherit agent; };
+          forCodex = agent == "codex";
+        };
       claude = pkgs.writeShellApplication {
         name = "claude";
         runtimeInputs = llm-extra-pkgs ++ [ pkgs.python3 ];
         text = ''
-          exec ${upstreamClaude}/bin/claude --add-dir=${bundledSkills} "$@"
+          # Make the bundled launcher available to claude-handoff's child session.
+          export PATH="''${BASH_SOURCE[0]%/*}:$PATH"
+          exec ${upstreamClaude}/bin/claude --add-dir=${bundledSkills "claude"} "$@"
         '';
         meta = {
           description = "Claude Code with bundled skills";
@@ -150,7 +135,7 @@ let
           pkgs.python3
         ];
         text = ''
-          skills="${bundledSkills}/.claude/skills"
+          skills="${bundledSkills "codex"}/.claude/skills"
           codex_home="''${CODEX_HOME:-$HOME/.codex}"
           bundled_link="$codex_home/skills/agents-nix-bundled"
 
@@ -222,7 +207,7 @@ let
 
             # Build extensions for the target Linux arch
             ext-linux = mkExtensions linuxSys;
-            linuxSkills = buildSkills pkgs-linux;
+            linuxSkills = buildSkills pkgs-linux { agent = "pi"; };
 
             # Extra tooling packages available inside the VM
             extraPackages =

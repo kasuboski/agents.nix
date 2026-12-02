@@ -62,5 +62,6 @@ nix shell nixpkgs#nodejs -c ./node_modules/.bin/tsc --noEmit --strict \
 Dependencies are managed with npm (`package-lock.json`); node is provided by
 `nix shell nixpkgs#nodejs` on NixOS.
 
-Load without installing: `pi -e ./extensions/aperture` (from repo root), or
-`./dev.sh --ext aperture`.
+From the repository root, load the checkout directly with
+`nix run .#pi -- --no-extensions -e ./pi-extensions/extensions/aperture`, or
+use `nix run .#pi-ext` to test the full bundle.

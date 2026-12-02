@@ -52,11 +52,10 @@ Each session/reload gets an isolated runtime. Shutdown is awaited and bounded. P
 
 ## Development
 
-From the repository root, install project dependencies and run the local Pi launcher:
+From the repository root, use `nix run .#pi-ext` to test the full bundle. After installing the local extension dependencies, you can test telemetry alone without rebuilding:
 
 ```sh
-mise exec node@24.20.0 -- npm ci --ignore-scripts
-mise exec -- ./dev.sh --ext telemetry
+nix run .#pi -- --no-extensions -e ./pi-extensions/extensions/telemetry
 ```
 
 The extension uses Node 24's built-in TypeScript support and test runner (`node:test`; `--experimental-strip-types` and `--experimental-transform-types`). From `extensions/telemetry`:
@@ -67,7 +66,7 @@ mise exec node@24.20.0 -- npm test
 mise exec node@24.20.0 -- npm run typecheck
 ```
 
-Tested host: Pi 1.0.2 and Node 24.20.0. `dev.sh` fetches unpinned latest Pi; the latest-launcher smoke test currently fails inside bundled Undici before extension loading. The pinned SDK integration suite does not use that launcher.
+The SDK integration suite uses Pi 1.0.2 and Node 24.20.0 independently of the flake's launcher.
 
 Local integration coverage includes real SDK Chat Completions, nested tools, idle manual compaction, HTTP/OTLP JSON, and direct-registry bypass. Aperture's two load orders, Responses/native adapters, live warming/overflow/retry, full reload/fork/resume integration and production proxy/Latitude accounting remain unverified.
 

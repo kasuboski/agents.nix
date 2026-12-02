@@ -21,7 +21,7 @@ The goal is to make component types describe the real live-code-path contract, t
 
 ## Workflow
 
-For an example recurring GitHub Actions workflow that runs this skill through pi, generate one from `references/workflow-template.yml`; place its standing feedback in the target repository's documented agent-memory path.
+To run this skill on a schedule, generate a workflow from `references/workflow-template.yml` for the selected actuator and place its standing feedback in the repo's agent-memory path.
 
 ### 1. Identify the suspect component
 

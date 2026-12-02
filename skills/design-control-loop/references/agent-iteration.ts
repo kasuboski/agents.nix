@@ -50,7 +50,7 @@ This PR was opened by a coding agent workflow. Maintainers can comment:
 
 The workflow stores durable feedback in its agent memory file and injects that memory into future runs.
 
-<!-- pi-agent:workflow=${workflow};memory=${memory};version=1 -->
+<!-- control-loop:workflow=${workflow};memory=${memory};version=1 -->
 `.trim()
 }
 
@@ -80,7 +80,7 @@ You are iterating on an open PR that was created by this coding agent workflow.
 3. Distill durable feedback into ${args.memory} when it should influence future scheduled/manual runs of this workflow.
 4. Keep ${args.memory} concise and human-readable. Do not append raw transcripts or one-off PR details.
 5. If the feedback is only PR-specific, update the PR but do not add it to memory.
-6. Commit and push any changes you make.
+6. Leave edits uncommitted for the workflow to validate and publish.
 7. Finish with a concise GitHub-flavored markdown summary of what changed and whether memory was updated.
 
 # Current Agent Memory
