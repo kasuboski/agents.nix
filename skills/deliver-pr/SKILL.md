@@ -44,12 +44,31 @@ If luna agents continually fail for a specific task escalate to a sol agent.
 ## Deliver and babysit
 
 1. Review the integrated diff and validation results against the acceptance
-   criteria. Route gaps back to Luna. Publish or update the PR with the change
-   summary and validation evidence, and link the source issue when applicable.
-2. Load and follow `$babysit-pr` through completion. Run the watch yourself.
+   criteria. Route gaps back to Luna. Open or update the PR with a brief summary
+   of the change and validation results. Link the source issue when applicable.
+2. Always use `gh pr-artifact publish` to upload evidence to the PR's
+   **Artifacts** tab. If the extension is missing, run
+   `gh extension install github/gh-pr-artifact` once.
+
+   Write a Markdown report with the checks run, observed results, and any
+   gaps. For visual changes, reference before-and-after screenshots in the
+   report and pass `--attach` for each file. Omit both flags for text alone.
+   Set `PR_URL` to the PR URL and `VALIDATED_SHA` to the full commit SHA
+   covered by the report.
+
+   ```sh
+   gh pr-artifact publish "$PR_URL" --name validation \
+     --commit "$VALIDATED_SHA" --body-file evidence.md \
+     --attach before.png --attach after.png
+   ```
+
+   Link the published artifact in the PR's Evidence section. Reuse the same
+   name to update it after each fix. If the upload fails, report the error
+   and include the evidence in the PR body.
+3. Load and follow `$babysit-pr` through completion. Run the watch yourself.
    Verify findings against the current head. Delegate fixes and their validation
-   to Luna, then push and use the skill's watch or resume workflow for the new
-   head. Apply the repository's merge gate to that head.
-3. Report the PR URL, validation, and final CI and review status after the latest
+   to Luna, then push and repeat step 2 for the new head. Resume the watch
+   and apply the repository's merge gate to that head.
+4. Report the PR URL, validation, and final CI and review status after the latest
    head meets the gate. If delivery is blocked, report the specific blocker and
    the PR URL if one exists. Merge only when explicitly requested.
