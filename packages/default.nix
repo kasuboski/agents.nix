@@ -37,6 +37,24 @@ let
       src = "${self}/pi-extensions";
     };
 
+  # Microsandbox guests need Linux tools even on a Darwin host.
+  agentToolsFor =
+    system:
+    let
+      pkgs = nixpkgs.legacyPackages.${system};
+      agents = llm-agents.packages.${system};
+    in
+    [
+      pkgs.mise
+      pkgs.gh
+      pkgs.fd
+      pkgs.ripgrep
+      (import ./jev.nix { inherit pkgs system; })
+      agents.agent-browser
+      agents.zat
+      agents.semble
+    ];
+
   buildPackages =
     system:
     let
@@ -51,15 +69,7 @@ let
       ext = mkExtensions system;
       skills = buildSkills pkgs { agent = "pi"; };
 
-      # Extra tooling packages from llm-agents (available in all pi variants)
-      llm-extra-pkgs =
-        with llm-agents.packages.${system};
-        [
-          agent-browser
-          zat
-          semble
-        ]
-        ++ [ jev ];
+      agentTools = agentToolsFor system;
 
       # Generate packages for each profile
       #   pi / pi-<profile>     — secrets only, no extensions
@@ -78,7 +88,7 @@ let
               llm-agents-pi = upstream-pi;
               sops-file = secretsFile;
               profile = profileArg;
-              extraPackages = llm-extra-pkgs;
+              extraPackages = agentTools;
             };
             ${baseName + "-ext"} = mkPi {
               inherit pkgs;
@@ -88,7 +98,7 @@ let
               extensions = ext.extensions;
               inherit skills;
               themes = ext.themes;
-              extraPackages = llm-extra-pkgs;
+              extraPackages = agentTools;
             };
           }
         ) profiles
@@ -103,7 +113,7 @@ let
         extensions = ext.extensions;
         inherit skills;
         themes = ext.themes;
-        extraPackages = llm-extra-pkgs;
+        extraPackages = agentTools;
       };
       upstreamClaude = llm-agents.packages.${system}.claude-code;
       bundledSkills =
@@ -115,7 +125,7 @@ let
         };
       claude = pkgs.writeShellApplication {
         name = "claude";
-        runtimeInputs = llm-extra-pkgs ++ [ pkgs.python3 ];
+        runtimeInputs = agentTools ++ [ pkgs.python3 ];
         text = ''
           # Make the bundled launcher available to claude-handoff's child session.
           export PATH="''${BASH_SOURCE[0]%/*}:$PATH"
@@ -130,7 +140,7 @@ let
       upstreamCodex = llm-agents.packages.${system}.codex;
       codex = pkgs.writeShellApplication {
         name = "codex";
-        runtimeInputs = llm-extra-pkgs ++ [
+        runtimeInputs = agentTools ++ [
           pkgs.coreutils
           pkgs.python3
         ];
@@ -183,7 +193,7 @@ let
             inherit pkgs profile;
             t3code = upstream-t3;
             sops-file = secretsFile;
-            extraPackages = [ jev ];
+            extraPackages = agentTools;
           };
         }
       ) profiles;
@@ -209,25 +219,7 @@ let
             ext-linux = mkExtensions linuxSys;
             linuxSkills = buildSkills pkgs-linux { agent = "pi"; };
 
-            # Extra tooling packages available inside the VM
-            extraPackages =
-              (with pkgs-linux; [
-                mise
-                gh
-                fd
-                ripgrep
-              ])
-              ++ [
-                (import ./jev.nix {
-                  pkgs = pkgs-linux;
-                  system = linuxSys;
-                })
-              ]
-              ++ (with llm-agents.packages.${linuxSys}; [
-                agent-browser
-                zat
-                semble
-              ]);
+            extraPackages = agentToolsFor linuxSys;
 
             # Entrypoint script that sets PATH inside the VM so all tools are discoverable.
             # Using an entrypoint script instead of msb --env because --env interferes
