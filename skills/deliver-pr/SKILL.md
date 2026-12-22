@@ -62,7 +62,14 @@ If luna agents continually fail for a specific task escalate to a sol agent.
      --attach before.png --attach after.png
    ```
 
-   Link the published artifact in the PR's Evidence section. Reuse the same
+   Use the artifact number from the publish output to verify the commit
+   and get the link (replace `1` with that number).
+
+   ```sh
+   gh pr-artifact view "$PR_URL" 1 --json commitOid,url
+   ```
+
+   Link the verified artifact in the PR's Evidence section. Reuse the same
    name to update it after each fix. If the upload fails, report the error
    and include the evidence in the PR body.
 3. Load and follow `$babysit-pr` through completion. Run the watch yourself.
